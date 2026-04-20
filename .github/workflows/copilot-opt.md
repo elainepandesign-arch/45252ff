@@ -82,6 +82,7 @@ These paths are populated by imported setup components:
    - each recommendation must be concrete and actionable
    - each recommendation must include expected impact
 6. Create **exactly three GitHub issues** (one per recommendation).
+7. For GitHub data access during analysis, use MCP `github` tools only. **Never** use shell `gh` GitHub API commands (`gh api`, `gh repo view`, `gh pr list`) and never call `api.github.com` directly.
 
 If data is incomplete, proceed with available evidence and clearly state data quality limitations.
 

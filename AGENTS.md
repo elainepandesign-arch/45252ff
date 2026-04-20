@@ -142,7 +142,7 @@ func TestCompile(t *testing.T) {
 
 **ALWAYS USE GITHUB MCP FOR GITHUB API ACCESS WITH COPILOT ENGINE:**
 
-The Copilot coding agent **cannot directly access api.github.com**. When using the `copilot` engine, you **must** configure the GitHub MCP server to access GitHub information (repositories, issues, pull requests, etc.).
+The Copilot coding agent **cannot directly access api.github.com**. When using the `copilot` engine, you **must** configure the GitHub MCP server to access GitHub information (repositories, issues, pull requests, etc.), and **must not** use direct GitHub CLI API reads like `gh api`, `gh repo view`, or `gh pr list`.
 
 **CORRECT - Using GitHub MCP:**
 ```yaml

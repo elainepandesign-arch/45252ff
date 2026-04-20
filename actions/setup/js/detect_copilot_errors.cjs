@@ -15,6 +15,8 @@
  *     timeout-minutes limit being reached.
  *   - model_not_supported_error: The requested model is not supported for
  *     the user's Copilot subscription tier (e.g., Copilot Pro/Education).
+ *   - direct_github_api_error: Agent attempted direct GitHub API access
+ *     (gh api / gh repo view / api.github.com) instead of MCP github tools.
  *
  * This replaces the individual bash scripts (detect_inference_access_error.sh,
  * detect_mcp_policy_error.sh) with a single JavaScript step.
@@ -53,7 +55,7 @@ const MODEL_NOT_SUPPORTED_PATTERN = /The requested model is not supported/;
 /**
  * Detect known error patterns in a log string and return detection results.
  * @param {string} logContent - Contents of the agent stdio log
- * @returns {{ inferenceAccessError: boolean, mcpPolicyError: boolean, agenticEngineTimeout: boolean, modelNotSupportedError: boolean }}
+ * @returns {{ inferenceAccessError: boolean, mcpPolicyError: boolean, agenticEngineTimeout: boolean, modelNotSupportedError: boolean, directGitHubAPIError: boolean }}
  */
 function detectErrors(logContent) {
   return {
@@ -61,12 +63,13 @@ function detectErrors(logContent) {
     mcpPolicyError: MCP_POLICY_BLOCKED_PATTERN.test(logContent),
     agenticEngineTimeout: AGENTIC_ENGINE_TIMEOUT_PATTERN.test(logContent),
     modelNotSupportedError: MODEL_NOT_SUPPORTED_PATTERN.test(logContent),
+    directGitHubAPIError: /(?:\bgh\s+api\b|\bgh\s+repo\s+view\b|https:\/\/api\.github\.com(?:\/graphql)?)/.test(logContent),
   };
 }
 
 /**
  * Write GitHub Actions outputs to $GITHUB_OUTPUT.
- * @param {{ inferenceAccessError: boolean, mcpPolicyError: boolean, agenticEngineTimeout: boolean, modelNotSupportedError: boolean }} results
+ * @param {{ inferenceAccessError: boolean, mcpPolicyError: boolean, agenticEngineTimeout: boolean, modelNotSupportedError: boolean, directGitHubAPIError: boolean }} results
  */
 function writeOutputs(results) {
   const outputFile = process.env.GITHUB_OUTPUT;
@@ -80,6 +83,7 @@ function writeOutputs(results) {
     `mcp_policy_error=${results.mcpPolicyError}`,
     `agentic_engine_timeout=${results.agenticEngineTimeout}`,
     `model_not_supported_error=${results.modelNotSupportedError}`,
+    `direct_github_api_error=${results.directGitHubAPIError}`,
   ];
   fs.appendFileSync(outputFile, lines.join("\n") + "\n");
 }
@@ -106,6 +110,9 @@ function main() {
   }
   if (results.modelNotSupportedError) {
     process.stderr.write("[detect-copilot-errors] Detected model-not-supported error: the requested model is unavailable for this subscription tier\n");
+  }
+  if (results.directGitHubAPIError) {
+    process.stderr.write("::error::Detected direct GitHub API access in agent traces (gh api / gh repo view / api.github.com). Use MCP github tools for all GitHub reads.\n");
   }
 
   writeOutputs(results);

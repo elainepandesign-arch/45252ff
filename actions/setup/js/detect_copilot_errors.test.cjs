@@ -116,6 +116,7 @@ describe("detect_copilot_errors.cjs", () => {
       expect(result.mcpPolicyError).toBe(false);
       expect(result.agenticEngineTimeout).toBe(false);
       expect(result.modelNotSupportedError).toBe(false);
+      expect(result.directGitHubAPIError).toBe(false);
     });
 
     it("detects inference access error only", () => {
@@ -124,6 +125,7 @@ describe("detect_copilot_errors.cjs", () => {
       expect(result.mcpPolicyError).toBe(false);
       expect(result.agenticEngineTimeout).toBe(false);
       expect(result.modelNotSupportedError).toBe(false);
+      expect(result.directGitHubAPIError).toBe(false);
     });
 
     it("detects MCP policy error only", () => {
@@ -132,6 +134,7 @@ describe("detect_copilot_errors.cjs", () => {
       expect(result.mcpPolicyError).toBe(true);
       expect(result.agenticEngineTimeout).toBe(false);
       expect(result.modelNotSupportedError).toBe(false);
+      expect(result.directGitHubAPIError).toBe(false);
     });
 
     it("detects engine timeout only", () => {
@@ -140,6 +143,7 @@ describe("detect_copilot_errors.cjs", () => {
       expect(result.mcpPolicyError).toBe(false);
       expect(result.agenticEngineTimeout).toBe(true);
       expect(result.modelNotSupportedError).toBe(false);
+      expect(result.directGitHubAPIError).toBe(false);
     });
 
     it("detects model not supported error only", () => {
@@ -148,6 +152,7 @@ describe("detect_copilot_errors.cjs", () => {
       expect(result.mcpPolicyError).toBe(false);
       expect(result.agenticEngineTimeout).toBe(false);
       expect(result.modelNotSupportedError).toBe(true);
+      expect(result.directGitHubAPIError).toBe(false);
     });
 
     it("detects both errors in the same log", () => {
@@ -157,6 +162,7 @@ describe("detect_copilot_errors.cjs", () => {
       expect(result.mcpPolicyError).toBe(true);
       expect(result.agenticEngineTimeout).toBe(false);
       expect(result.modelNotSupportedError).toBe(false);
+      expect(result.directGitHubAPIError).toBe(false);
     });
 
     it("detects timeout alongside other errors", () => {
@@ -166,6 +172,26 @@ describe("detect_copilot_errors.cjs", () => {
       expect(result.mcpPolicyError).toBe(false);
       expect(result.agenticEngineTimeout).toBe(true);
       expect(result.modelNotSupportedError).toBe(false);
+      expect(result.directGitHubAPIError).toBe(false);
+    });
+
+    it("detects direct GitHub API usage from gh api", () => {
+      const result = detectErrors("Running command: gh api repos/github/gh-aw");
+      expect(result.inferenceAccessError).toBe(false);
+      expect(result.mcpPolicyError).toBe(false);
+      expect(result.agenticEngineTimeout).toBe(false);
+      expect(result.modelNotSupportedError).toBe(false);
+      expect(result.directGitHubAPIError).toBe(true);
+    });
+
+    it("detects direct GitHub API usage from gh repo view", () => {
+      const result = detectErrors("/usr/bin/gh gh repo view --json owner,name");
+      expect(result.directGitHubAPIError).toBe(true);
+    });
+
+    it("detects direct GitHub API usage from api.github.com URL", () => {
+      const result = detectErrors("Firewall blocked https://api.github.com/graphql");
+      expect(result.directGitHubAPIError).toBe(true);
     });
 
     it("returns false for unrelated log content", () => {
@@ -174,6 +200,7 @@ describe("detect_copilot_errors.cjs", () => {
       expect(result.mcpPolicyError).toBe(false);
       expect(result.agenticEngineTimeout).toBe(false);
       expect(result.modelNotSupportedError).toBe(false);
+      expect(result.directGitHubAPIError).toBe(false);
     });
   });
 });
