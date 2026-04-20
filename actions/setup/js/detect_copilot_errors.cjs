@@ -63,7 +63,7 @@ function detectErrors(logContent) {
     mcpPolicyError: MCP_POLICY_BLOCKED_PATTERN.test(logContent),
     agenticEngineTimeout: AGENTIC_ENGINE_TIMEOUT_PATTERN.test(logContent),
     modelNotSupportedError: MODEL_NOT_SUPPORTED_PATTERN.test(logContent),
-    directGitHubAPIError: /(?:\bgh\s+api\b|\bgh\s+repo\s+view\b|https:\/\/api\.github\.com(?:\/graphql)?)/.test(logContent),
+    directGitHubAPIError: /(?:\bgh\s+api\b|\bgh\s+repo\s+view\b|https:\/\/api\.github\.com)/.test(logContent),
   };
 }
 
@@ -112,7 +112,7 @@ function main() {
     process.stderr.write("[detect-copilot-errors] Detected model-not-supported error: the requested model is unavailable for this subscription tier\n");
   }
   if (results.directGitHubAPIError) {
-    process.stderr.write("::error::Detected direct GitHub API access in agent traces (gh api / gh repo view / api.github.com). Use MCP github tools for all GitHub reads.\n");
+    process.stderr.write("[detect-copilot-errors] Detected direct GitHub API access in agent traces (gh api / gh repo view / api.github.com). Use MCP github tools for all GitHub reads.\n");
   }
 
   writeOutputs(results);
