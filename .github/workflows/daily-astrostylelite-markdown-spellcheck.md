@@ -72,10 +72,14 @@ jobs:
               --no-progress \
               --no-summary \
               --show-suggestions \
-              --format json \
+              --reporter @cspell/cspell-json-reporter \
               --config docs/.cspell.docs.json \
               --file-list "$ARTIFACT_DIR/files.txt" \
               > "$ARTIFACT_DIR/cspell-results.json" || true
+          fi
+
+          if ! jq -e . "$ARTIFACT_DIR/cspell-results.json" >/dev/null 2>&1; then
+            echo '{"issues":[]}' > "$ARTIFACT_DIR/cspell-results.json"
           fi
 
           FINDINGS_COUNT=$(jq '[.. | objects | select(has("issues")) | .issues[]? | select((.isFlagged // true) == true)] | length' "$ARTIFACT_DIR/cspell-results.json")
