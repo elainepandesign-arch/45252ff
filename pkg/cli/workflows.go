@@ -294,19 +294,9 @@ func getMarkdownWorkflowFiles(workflowDir string) ([]string, error) {
 func filterMarkdownFilesWithFrontmatter(mdFiles []string) ([]string, error) {
 	workflowFiles := make([]string, 0, len(mdFiles))
 	for _, file := range mdFiles {
-		fd, err := os.Open(file)
+		firstLine, err := readFirstLine(file)
 		if err != nil {
-			return nil, fmt.Errorf("failed to read workflow file %s: %w", file, err)
-		}
-
-		reader := bufio.NewReader(fd)
-		firstLine, readErr := reader.ReadString('\n')
-		closeErr := fd.Close()
-		if closeErr != nil {
-			return nil, fmt.Errorf("failed to close workflow file %s: %w", file, closeErr)
-		}
-		if readErr != nil && !errors.Is(readErr, io.EOF) {
-			return nil, fmt.Errorf("failed to read workflow file %s: %w", file, readErr)
+			return nil, err
 		}
 
 		if firstLine == "" {
@@ -323,6 +313,24 @@ func filterMarkdownFilesWithFrontmatter(mdFiles []string) ([]string, error) {
 	}
 
 	return workflowFiles, nil
+}
+
+func readFirstLine(file string) (string, error) {
+	fd, err := os.Open(file)
+	if err != nil {
+		return "", fmt.Errorf("failed to open workflow file %s: %w", file, err)
+	}
+	defer func() {
+		_ = fd.Close()
+	}()
+
+	reader := bufio.NewReader(fd)
+	firstLine, readErr := reader.ReadString('\n')
+	if readErr != nil && !errors.Is(readErr, io.EOF) {
+		return "", fmt.Errorf("failed to read workflow file %s: %w", file, readErr)
+	}
+
+	return firstLine, nil
 }
 
 // fastParseTitle scans markdown content for the first H1 header, skipping an
