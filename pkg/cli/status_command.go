@@ -33,13 +33,48 @@ type WorkflowStatus struct {
 	RunConclusion string   `json:"run_conclusion,omitempty" console:"header:Run Conclusion,omitempty"`
 }
 
+func resolveStatusWorkflowsDir() string {
+	defaultDir := getWorkflowsDir()
+
+	if _, err := os.Stat(defaultDir); err == nil {
+		return defaultDir
+	}
+
+	if workspace := os.Getenv("GITHUB_WORKSPACE"); workspace != "" {
+		workspaceDir := filepath.Join(workspace, defaultDir)
+		if _, err := os.Stat(workspaceDir); err == nil {
+			return workspaceDir
+		}
+	}
+
+	cwd, err := os.Getwd()
+	if err != nil {
+		return defaultDir
+	}
+
+	for {
+		candidate := filepath.Join(cwd, defaultDir)
+		if _, err := os.Stat(candidate); err == nil {
+			return candidate
+		}
+
+		parent := filepath.Dir(cwd)
+		if parent == cwd {
+			break
+		}
+		cwd = parent
+	}
+
+	return defaultDir
+}
+
 // GetWorkflowStatuses retrieves workflow status information and returns it as a slice.
 // This function is designed for programmatic access (e.g., from MCP server).
 // For CLI usage, use StatusWorkflows which handles output formatting.
 func GetWorkflowStatuses(pattern string, ref string, labelFilter string, repoOverride string) ([]WorkflowStatus, error) {
 	statusLog.Printf("Getting workflow statuses: pattern=%s, ref=%s, labelFilter=%s, repo=%s", pattern, ref, labelFilter, repoOverride)
 
-	mdFiles, err := getMarkdownWorkflowFiles("")
+	mdFiles, err := getMarkdownWorkflowFiles(resolveStatusWorkflowsDir())
 	if err != nil {
 		statusLog.Printf("Failed to get markdown workflow files: %v", err)
 		return nil, fmt.Errorf("failed to get markdown workflow files: %w", err)
